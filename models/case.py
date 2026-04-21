@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from .finding import Finding
 from .floorplan import FloorPlanObject
+from .priority import TargetSet, WidebandCampaign
 
 
 class ScanResult(BaseModel):
@@ -70,6 +71,9 @@ class Case(BaseModel):
     objects: List[FloorPlanObject] = Field(default_factory=list)
     baseline_scans: List[ScanResult] = Field(default_factory=list)
     scans: List[ScanResult] = Field(default_factory=list)
+    wideband_baselines: List[WidebandCampaign] = Field(default_factory=list)
+    wideband_scans: List[WidebandCampaign] = Field(default_factory=list)
+    target_sets: List[TargetSet] = Field(default_factory=list)
     findings: List[Finding] = Field(default_factory=list)
     notes: List[str] = Field(default_factory=list)
 
@@ -93,6 +97,15 @@ class Case(BaseModel):
         else:
             self.scans.append(scan)
 
+    def add_wideband_campaign(
+        self, campaign: WidebandCampaign, baseline: bool = False
+    ) -> None:
+        """Store a wideband scan campaign on the case."""
+        if baseline:
+            self.wideband_baselines.append(campaign)
+        else:
+            self.wideband_scans.append(campaign)
+
     def add_object(self, obj: FloorPlanObject) -> None:
         """Add a floorplan object annotation to the case."""
         self.objects.append(obj)
@@ -104,3 +117,7 @@ class Case(BaseModel):
     def add_note(self, note: str) -> None:
         """Add a free‑form note to the case."""
         self.notes.append(note)
+
+    def add_target_set(self, target_set: TargetSet) -> None:
+        """Store a generated follow-up target set on the case."""
+        self.target_sets.append(target_set)

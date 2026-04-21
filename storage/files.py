@@ -19,15 +19,28 @@ from pathlib import Path
 from typing import List, Optional
 
 
-# Determine the base directory for storing case data. Users can
-# override the default location by setting the environment variable
-# ``SWEEPCLI_HOME``. Otherwise we use ``~/.sweepcli``.
-_env_home = os.environ.get("SWEEPCLI_HOME")
-BASE_DIR = Path(_env_home).expanduser() if _env_home else Path.home() / ".sweepcli"
+# Default base directory for storing case data. Internal functions
+# resolve the current value dynamically so tests or callers can
+# override ``SWEEPCLI_HOME`` after import.
+BASE_DIR = Path.home() / ".sweepcli"
 
-# Ensure the base directory exists on import. This avoids errors when
-# commands attempt to write to the directory later.
-BASE_DIR.mkdir(parents=True, exist_ok=True)
+
+def get_base_dir() -> Path:
+    """Resolve the active storage root from the environment."""
+    env_home = os.environ.get("SWEEPCLI_HOME")
+    return Path(env_home).expanduser() if env_home else BASE_DIR
+
+
+def ensure_base_dir() -> Path:
+    """Create the root storage directory on demand.
+
+    Importing the CLI for ``--help`` or shell completion should not
+    attempt filesystem writes. We create the directory only when a
+    command actually needs storage access.
+    """
+    base_dir = get_base_dir()
+    base_dir.mkdir(parents=True, exist_ok=True)
+    return base_dir
 
 
 def get_case_dir(name: str) -> Path:
@@ -44,7 +57,7 @@ def get_case_dir(name: str) -> Path:
     pathlib.Path
         The directory where the case data is stored.
     """
-    return BASE_DIR / name
+    return ensure_base_dir() / name
 
 
 def ensure_case_dir(name: str) -> Path:
@@ -59,8 +72,9 @@ def ensure_case_dir(name: str) -> Path:
 
 def list_cases() -> List[str]:
     """Return a list of case identifiers currently stored on disk."""
+    base_dir = ensure_base_dir()
     cases: List[str] = []
-    for item in BASE_DIR.iterdir():
+    for item in base_dir.iterdir():
         if item.is_dir() and (item / "case.json").exists():
             cases.append(item.name)
     return sorted(cases)
@@ -104,7 +118,7 @@ def load_case(name: str):
         raise FileNotFoundError(f"Case '{name}' does not exist")
     with case_path.open("r", encoding="utf-8") as f:
         data = json.load(f)
-    return Case.parse_obj(data)
+    return Case.model_validate(data)
 
 
 def save_artifact(case_name: str, file_name: str, content: bytes) -> Path:

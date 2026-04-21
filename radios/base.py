@@ -26,6 +26,37 @@ import pandas as pd
 from sweepcli.storage import save_artifact
 
 
+RADIO_PROFILES = {
+    "rtlsdr": {
+        "chunk_span_mhz": 32.0,
+        "chunk_overlap_mhz": 2.0,
+        "presets": {
+            "full": (24.0, 1766.0),
+            "vhf_uhf": (118.0, 960.0),
+            "ism": (300.0, 928.0),
+        },
+    },
+    "hackrf": {
+        "chunk_span_mhz": 100.0,
+        "chunk_overlap_mhz": 5.0,
+        "presets": {
+            "full": (1.0, 6000.0),
+            "vhf_uhf": (118.0, 960.0),
+            "ism": (300.0, 928.0),
+        },
+    },
+    "bladerf": {
+        "chunk_span_mhz": 80.0,
+        "chunk_overlap_mhz": 4.0,
+        "presets": {
+            "full": (70.0, 6000.0),
+            "vhf_uhf": (118.0, 960.0),
+            "ism": (300.0, 928.0),
+        },
+    },
+}
+
+
 class Radio:
     """Base class for SDR hardware wrappers."""
 
@@ -108,3 +139,16 @@ class Radio:
         csv_bytes = df.to_csv(index=False).encode("utf-8")
         path = save_artifact(self.case_name, file_name, csv_bytes)
         return path, df
+
+
+def get_radio_profile(radio_name: str) -> dict:
+    """Return the scan profile for a supported radio."""
+    profile = RADIO_PROFILES.get(radio_name)
+    if not profile:
+        raise KeyError(f"Unknown radio profile: {radio_name}")
+    return profile
+
+
+def get_radio_presets(radio_name: str) -> dict:
+    """Return preset coverage ranges for a supported radio."""
+    return get_radio_profile(radio_name)["presets"]

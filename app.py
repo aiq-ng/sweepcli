@@ -26,6 +26,7 @@ from sweepcli.commands import (
     note,
     compare,
     findings,
+    targets,
 )
 
 
@@ -82,6 +83,11 @@ app.add_typer(
     findings.app,
     name="findings",
     help="Review and manage suspicious findings from analyses."
+)
+app.add_typer(
+    targets.app,
+    name="targets",
+    help="Generate and review ranked follow-up target frequencies."
 )
 app.add_typer(
     report.app,

@@ -15,10 +15,11 @@ import typer
 from rich import print
 from rich.table import Table
 
-from sweepcli.models import ScanResult
-from sweepcli.storage import load_case, save_case
-from sweepcli.radios import RTLSDR, HackRF, BladeRF, Radio
 from sweepcli.analyzers import compare_scans
+from sweepcli.analyzers import run_wideband_campaign
+from sweepcli.models import ScanResult
+from sweepcli.radios import BladeRF, HackRF, RTLSDR, Radio, get_radio_presets, get_radio_profile
+from sweepcli.storage import load_case, save_case
 
 app = typer.Typer(help="Run quick sweeps and detect anomalies.")
 
@@ -39,11 +40,17 @@ def run_quick(
         help="Radio to use (rtlsdr, hackrf, bladerf).",
         show_choices=True,
     ),
-    freq_start: float = typer.Option(
-        100.0, "--start", "-s", help="Start frequency in MHz."
+    preset: Optional[str] = typer.Option(
+        "full",
+        "--preset",
+        "-p",
+        help="Coverage preset for the selected radio. Ignored when both start and end are provided.",
     ),
-    freq_end: float = typer.Option(
-        200.0, "--end", "-e", help="End frequency in MHz."
+    freq_start: Optional[float] = typer.Option(
+        None, "--start", "-s", help="Start frequency in MHz for custom coverage."
+    ),
+    freq_end: Optional[float] = typer.Option(
+        None, "--end", "-e", help="End frequency in MHz for custom coverage."
     ),
     duration: int = typer.Option(
         5, "--duration", "-d", help="Duration of the sweep in seconds."
@@ -65,10 +72,25 @@ def run_quick(
     if not radio_cls:
         print(f"[red]Unknown radio: {radio}[/red]")
         raise typer.Exit(code=1)
+    profile = get_radio_profile(radio)
+    freq_start, freq_end, resolved_preset = _resolve_range(
+        radio, preset, freq_start, freq_end
+    )
     r: Radio = radio_cls(case_name)
     print(f"Running quick sweep on {radio} from {freq_start} MHz to {freq_end} MHz...")
     try:
-        path, df_new = r.scan_range(freq_start, freq_end, duration)
+        campaign, df_new = run_wideband_campaign(
+            case_name=case_name,
+            radio=r,
+            radio_name=radio,
+            scan_type="quick",
+            freq_start=freq_start,
+            freq_end=freq_end,
+            duration_seconds=duration,
+            chunk_span_mhz=profile["chunk_span_mhz"],
+            overlap_mhz=profile["chunk_overlap_mhz"],
+            preset=resolved_preset,
+        )
     except Exception as exc:
         print(f"[red]Error during scan: {exc}[/red]")
         raise typer.Exit(code=1)
@@ -77,11 +99,16 @@ def run_quick(
         radio=radio,
         freq_start=freq_start,
         freq_end=freq_end,
-        data_path=str(path),
+        data_path=campaign.combined_data_path,
     )
     case.add_scan(scan, baseline=False)
+    case.add_wideband_campaign(campaign, baseline=False)
     save_case(case)
-    print(f"[green]Quick sweep complete.[/green] Data saved to {path.name}.")
+    print(
+        "[green]Quick sweep complete.[/green] "
+        f"Saved {len(campaign.chunks)} chunks, {len(campaign.peaks)} peaks, and combined data to "
+        f"{campaign.combined_data_path}."
+    )
     # Compare to baseline if requested
     if compare:
         if not case.baseline_scans:
@@ -113,3 +140,27 @@ def run_quick(
         for f in findings:
             case.add_finding(f)
         save_case(case)
+
+
+def _resolve_range(
+    radio: str,
+    preset: Optional[str],
+    freq_start: Optional[float],
+    freq_end: Optional[float],
+) -> tuple[float, float, Optional[str]]:
+    """Resolve preset/custom range selection for wideband scanning."""
+    if freq_start is not None or freq_end is not None:
+        if freq_start is None or freq_end is None:
+            raise typer.BadParameter("Provide both --start and --end for custom coverage.")
+        if freq_end <= freq_start:
+            raise typer.BadParameter("--end must be greater than --start.")
+        return freq_start, freq_end, None
+    presets = get_radio_presets(radio)
+    resolved_preset = preset or "full"
+    if resolved_preset not in presets:
+        allowed = ", ".join(sorted(presets))
+        raise typer.BadParameter(
+            f"Unknown preset '{resolved_preset}'. Available presets: {allowed}"
+        )
+    start, end = presets[resolved_preset]
+    return start, end, resolved_preset

@@ -10,5 +10,16 @@ imports are explicit and circular dependencies are minimised.
 from .case import Case, ScanResult
 from .finding import Finding
 from .floorplan import FloorPlanObject
+from .priority import ChunkScan, FollowUpTarget, PeakRecord, TargetSet, WidebandCampaign
 
-__all__ = ["Case", "ScanResult", "Finding", "FloorPlanObject"]
+__all__ = [
+    "Case",
+    "ScanResult",
+    "Finding",
+    "FloorPlanObject",
+    "ChunkScan",
+    "PeakRecord",
+    "WidebandCampaign",
+    "FollowUpTarget",
+    "TargetSet",
+]

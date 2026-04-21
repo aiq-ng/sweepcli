@@ -65,16 +65,29 @@ python -m sweepcli init new myoffice --room "Main Conference Room" --operator Al
 python -m sweepcli init list
 ```
 
-### Run a baseline sweep
+### Run a wideband baseline sweep
+
+```bash
+python -m sweepcli baseline run myoffice --radio rtlsdr --preset vhf_uhf --duration 10
+```
+
+You can also provide a custom span instead of a preset:
 
 ```bash
 python -m sweepcli baseline run myoffice --radio rtlsdr --start 88 --end 108 --duration 10
 ```
 
-### Perform a quick sweep and compare to baseline
+### Perform a wideband quick sweep
 
 ```bash
-python -m sweepcli quick run myoffice --radio rtlsdr --start 88 --end 108 --duration 5 --compare
+python -m sweepcli quick run myoffice --radio rtlsdr --preset vhf_uhf --duration 5
+```
+
+### Generate ranked follow-up targets
+
+```bash
+python -m sweepcli targets generate myoffice --top 15 --min-score 60
+python -m sweepcli targets list myoffice
 ```
 
 ### Inspect a specific frequency
@@ -109,6 +122,97 @@ python -m sweepcli note add myoffice "Noticed intermittent burst near the wall c
 ```bash
 python -m sweepcli compare run myoffice --scan-id <scan-id>
 ```
+
+### Preset coverage by radio
+
+* `rtlsdr`: `full`, `vhf_uhf`, `ism`
+* `hackrf`: `full`, `vhf_uhf`, `ism`
+* `bladerf`: `full`, `vhf_uhf`, `ism`
+
+Use `--preset` for the common radio-specific ranges, or override with
+`--start` and `--end` when you need tighter control.
+
+## Comprehensive Scan Checklist
+
+Use this checklist when you want a full-room sweep that produces a
+baseline, a comparison scan, a ranked target list, and narrowband
+follow-up frequencies for a direction finder.
+
+### 1. Pre-scan setup
+
+* Confirm the SDR and required tools are connected and visible in the OS.
+* Choose the radio that matches the coverage you need.
+* Decide whether to use a preset (`full`, `vhf_uhf`, `ism`) or a custom span.
+* Reduce known local RF noise where possible: unused phones, hotspots, test gear, and temporary wireless devices.
+* Create the case and attach a floorplan if you have one.
+
+```bash
+python -m sweepcli init new myoffice --room "Main Conference Room" --operator Alice --floorplan /path/to/floorplan.png
+```
+
+### 2. Capture a clean baseline
+
+* Run the baseline when the room is in its quiet, expected state.
+* Use the same radio and same coverage plan you intend to use for later comparison.
+* Prefer a longer duration for baseline than for quick follow-up scans.
+* Record notes about anything intentionally transmitting during baseline.
+
+```bash
+python -m sweepcli baseline run myoffice --radio rtlsdr --preset vhf_uhf --duration 10
+python -m sweepcli note add myoffice "Baseline captured with office Wi-Fi APs active and conference tablets removed."
+```
+
+### 3. Run the comparison scan
+
+* Run a quick wideband scan with the same radio and same preset or custom span.
+* Keep duration and placement consistent where possible.
+* Do not change antennas, gain setup, or room layout unless that change is intentional and documented.
+
+```bash
+python -m sweepcli quick run myoffice --radio rtlsdr --preset vhf_uhf --duration 5
+```
+
+### 4. Generate the priority list
+
+* Generate targets from the latest comparison campaign against the latest baseline.
+* Start with a higher `--min-score` if you want a short triage list.
+* Use `targets list` to review the saved ranked set without recomputing it.
+
+```bash
+python -m sweepcli targets generate myoffice --top 15 --min-score 60
+python -m sweepcli targets list myoffice --top 15 --min-score 60
+```
+
+### 5. Perform targeted follow-up
+
+* Inspect the highest-ranked frequencies first.
+* Use a narrower span around each priority frequency before moving to direction finding.
+* Add notes for intermittent or bursty signals, and mark nearby physical objects on the floorplan.
+
+```bash
+python -m sweepcli inspect run myoffice 433.92 --span 0.5 --radio hackrf --compare
+python -m sweepcli mark add myoffice "Wall clock" 0.71 0.18 --note "Near intermittent burst source"
+python -m sweepcli note add myoffice "433.92 MHz target repeated every 12 seconds during occupied-room test."
+```
+
+### 6. Package the results
+
+* Review findings, notes, and targets before leaving the site.
+* Generate a report while the context is still fresh.
+* Preserve any raw artifacts if the sweep may need later review or escalation.
+
+```bash
+python -m sweepcli report generate myoffice --pdf
+```
+
+### Success criteria
+
+* A baseline campaign exists for the room and coverage range.
+* A comparison campaign exists for the same range.
+* A target set has been generated and reviewed.
+* The top-ranked frequencies have been inspected individually.
+* Notes and floorplan marks capture the physical context of suspicious signals.
+* A report has been generated or the case artifacts have been preserved for handoff.
 
 ### Generate a report
 
