@@ -15,6 +15,7 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
+from .direction_finding import DirectionFindingSession
 from .finding import Finding
 from .floorplan import FloorPlanObject
 from .priority import TargetSet, WidebandCampaign
@@ -74,6 +75,7 @@ class Case(BaseModel):
     wideband_baselines: List[WidebandCampaign] = Field(default_factory=list)
     wideband_scans: List[WidebandCampaign] = Field(default_factory=list)
     target_sets: List[TargetSet] = Field(default_factory=list)
+    df_sessions: List[DirectionFindingSession] = Field(default_factory=list)
     findings: List[Finding] = Field(default_factory=list)
     notes: List[str] = Field(default_factory=list)
 
@@ -121,3 +123,7 @@ class Case(BaseModel):
     def add_target_set(self, target_set: TargetSet) -> None:
         """Store a generated follow-up target set on the case."""
         self.target_sets.append(target_set)
+
+    def add_df_session(self, session: DirectionFindingSession) -> None:
+        """Store a direction-finding session on the case."""
+        self.df_sessions.append(session)

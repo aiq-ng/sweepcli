@@ -25,6 +25,7 @@ from sweepcli.commands import (
     mark,
     note,
     compare,
+    df,
     findings,
     targets,
 )
@@ -88,6 +89,11 @@ app.add_typer(
     targets.app,
     name="targets",
     help="Generate and review ranked follow-up target frequencies."
+)
+app.add_typer(
+    df.app,
+    name="df",
+    help="Record manual direction-finding sessions and observations."
 )
 app.add_typer(
     report.app,

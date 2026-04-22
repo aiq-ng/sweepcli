@@ -8,6 +8,11 @@ imports are explicit and circular dependencies are minimised.
 """
 
 from .case import Case, ScanResult
+from .direction_finding import (
+    DirectionFindingAssessment,
+    DirectionFindingObservation,
+    DirectionFindingSession,
+)
 from .finding import Finding
 from .floorplan import FloorPlanObject
 from .priority import ChunkScan, FollowUpTarget, PeakRecord, TargetSet, WidebandCampaign
@@ -15,6 +20,9 @@ from .priority import ChunkScan, FollowUpTarget, PeakRecord, TargetSet, Wideband
 __all__ = [
     "Case",
     "ScanResult",
+    "DirectionFindingSession",
+    "DirectionFindingObservation",
+    "DirectionFindingAssessment",
     "Finding",
     "FloorPlanObject",
     "ChunkScan",

@@ -7,7 +7,7 @@ related commands. They are imported and registered in the root
 Typer app here.
 """
 
-from . import baseline, bluetooth, compare, findings, init, inspect, mark, note, quick, report, targets, wifi
+from . import baseline, bluetooth, compare, df, findings, init, inspect, mark, note, quick, report, targets, wifi
 
 __all__ = [
     "init",
@@ -22,4 +22,5 @@ __all__ = [
     "compare",
     "findings",
     "targets",
+    "df",
 ]

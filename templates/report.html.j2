@@ -86,6 +86,57 @@
     <p>No findings recorded.</p>
   {% endif %}
 
+  <h2>Direction Finding</h2>
+  {% if case.df_sessions %}
+    {% for session in case.df_sessions %}
+      <h3>DF Session {{ loop.index }}: {{ '%.3f'|format(session.frequency_mhz) }} MHz</h3>
+      <p>
+        <strong>Session ID:</strong> {{ session.id }}<br />
+        <strong>Radio:</strong> {{ session.radio }}<br />
+        <strong>Status:</strong> {{ session.status }}<br />
+        <strong>Inspect Span:</strong> {{ '%.2f'|format(session.span_mhz) }} MHz<br />
+        <strong>Inspect Duration:</strong> {{ session.duration_seconds }} s<br />
+        <strong>Target Score:</strong> {{ '%.1f'|format(session.target_score) if session.target_score is not none else '' }}
+      </p>
+
+      {% if session.observations %}
+      <table>
+        <thead><tr><th>Timestamp</th><th>Location</th><th>Orientation</th><th>Signal</th><th>Confidence</th><th>Object</th><th>Note</th></tr></thead>
+        <tbody>
+          {% for observation in session.observations %}
+          {% set obs_obj = case.objects | selectattr('id', 'equalto', observation.floorplan_object_id) | list %}
+          <tr>
+            <td>{{ observation.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td>{{ observation.location_label }}</td>
+            <td>{{ observation.orientation_note }}</td>
+            <td>{{ observation.signal_indication }}</td>
+            <td>{{ observation.confidence }}</td>
+            <td>{{ obs_obj[0].name if obs_obj else '' }}</td>
+            <td>{{ observation.note or '' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p>No DF observations recorded.</p>
+      {% endif %}
+
+      {% if session.assessment %}
+      {% set as_obj = case.objects | selectattr('id', 'equalto', session.assessment.floorplan_object_id) | list %}
+      <p>
+        <strong>Probable Source:</strong> {{ session.assessment.probable_source }}<br />
+        <strong>Confidence:</strong> {{ session.assessment.confidence }}<br />
+        {% if as_obj %}<strong>Linked Object:</strong> {{ as_obj[0].name }}<br />{% endif %}
+        {% if session.assessment.summary %}<strong>Summary:</strong> {{ session.assessment.summary }}{% endif %}
+      </p>
+      {% else %}
+        <p>No final DF assessment recorded.</p>
+      {% endif %}
+    {% endfor %}
+  {% else %}
+    <p>No direction-finding sessions recorded.</p>
+  {% endif %}
+
   <h2>Notes</h2>
   {% if case.notes %}
   <ul>

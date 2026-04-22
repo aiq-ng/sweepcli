@@ -90,6 +90,18 @@ python -m sweepcli targets generate myoffice --top 15 --min-score 60
 python -m sweepcli targets list myoffice
 ```
 
+### Start a direction-finding session
+
+Use HackRF or RTL-SDR for DF in the current version. bladeRF remains
+gated for DF until real targeted capture is implemented.
+
+```bash
+python -m sweepcli df start myoffice --target-id <target-id> --radio hackrf --span 0.5 --duration 5
+python -m sweepcli df log myoffice <session-id> --location "Doorway" --orientation "Facing north wall" --signal null --confidence 4 --note "Sharp drop when body shields east side"
+python -m sweepcli df conclude myoffice <session-id> "Likely wall clock or cable run near north wall" --confidence 4 --summary "Three repeatable nulls from doorway, desk corner, and projector table."
+python -m sweepcli df show myoffice <session-id>
+```
+
 ### Inspect a specific frequency
 
 ```bash
@@ -195,6 +207,30 @@ python -m sweepcli mark add myoffice "Wall clock" 0.71 0.18 --note "Near intermi
 python -m sweepcli note add myoffice "433.92 MHz target repeated every 12 seconds during occupied-room test."
 ```
 
+### 5a. Run a manual direction-finding hunt
+
+This version of sweepcli supports manual DF logging, not automatic
+triangulation. The goal is to capture repeatable operator observations
+while you use stock antennas and body-shield/null techniques.
+
+* Start with one ranked target at a time.
+* Confirm the signal is stable enough to hunt with `inspect run`.
+* Keep the same radio, span, and duration through one DF session.
+* Move in short steps around the room and rotate your body/radio slowly.
+* Log whether the signal becomes `stronger`, `weaker`, `null`, `intermittent`, or `unchanged`.
+* Use at least three observation points before concluding a probable source.
+* Prefer HackRF for immediate DF work. Use RTL-SDR as a coarser fallback.
+* Do not use bladeRF for DF in the current version; bladeRF narrowband capture is not implemented yet.
+
+```bash
+python -m sweepcli df start myoffice --target-id <target-id> --radio hackrf --span 0.5 --duration 5
+python -m sweepcli inspect run myoffice 433.92 --span 0.5 --radio hackrf --duration 5
+python -m sweepcli df log myoffice <session-id> --location "Doorway" --orientation "Facing north wall" --signal null --confidence 4 --note "Deepest null with torso between radio and wall clock"
+python -m sweepcli df log myoffice <session-id> --location "Projector table" --orientation "Facing ceiling mount" --signal weaker --confidence 3
+python -m sweepcli df log myoffice <session-id> --location "Desk corner" --orientation "Facing power strip" --signal stronger --confidence 4 --object-id <floorplan-object-id>
+python -m sweepcli df conclude myoffice <session-id> "Likely around desk corner power strip or adjacent cable run" --confidence 4 --summary "Three consistent observations; strongest near desk corner, null away from north wall."
+```
+
 ### 6. Package the results
 
 * Review findings, notes, and targets before leaving the site.
@@ -211,6 +247,8 @@ python -m sweepcli report generate myoffice --pdf
 * A comparison campaign exists for the same range.
 * A target set has been generated and reviewed.
 * The top-ranked frequencies have been inspected individually.
+* Each hunted DF target has an active or concluded DF session with structured observations.
+* Concluded DF sessions identify a probable source area or object with an operator confidence score.
 * Notes and floorplan marks capture the physical context of suspicious signals.
 * A report has been generated or the case artifacts have been preserved for handoff.
 
@@ -240,6 +278,11 @@ reports.
 * Real scanning commands (`rtl_power`, `hackrf_sweep`, etc.) must be
   installed and available in `$PATH`. When absent, sweepcli falls
   back to simulated data for development purposes.
+* Direction finding is operator-assisted in v1. The tool records
+  observations and conclusions; it does not perform true geometric or
+  phase-based geolocation.
+* bladeRF is not yet available for DF because targeted bladeRF capture
+  is not implemented in the current codebase.
 * Wi‑Fi and Bluetooth inventories depend on the presence of
   appropriate system utilities (`nmcli`, `iwlist`, `hcitool`,
   `bluetoothctl`) and the necessary permissions.
